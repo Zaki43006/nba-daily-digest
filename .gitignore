@@ -1,0 +1,9 @@
+# Virtual environment (each person makes their own)
+.venv/
+
+# Secrets - never commit these
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
