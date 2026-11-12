@@ -1,0 +1,45 @@
+# GitHub Actions workflow: runs the NBA digest every morning on GitHub's servers.
+# GitHub reads any .yml file in .github/workflows/ automatically.
+
+name: Daily NBA Digest
+
+on:
+  schedule:
+    # Cron times are always UTC. 12:17 UTC = 7:17 AM in Toronto in winter (EST)
+    # and 8:17 AM in summer (EDT). Not on the hour, because lots of jobs start
+    # at :00 and GitHub can delay those.
+    - cron: "17 12 * * *"
+  workflow_dispatch: # adds a "Run workflow" button, so you can test it any time
+
+# Least privilege: this job only needs to read the code
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest   # a fresh Linux machine, deleted after the run
+    timeout-minutes: 10      # stop if something hangs
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip         # reuse downloaded packages between runs
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest -b   # if any test fails, stop here (no broken digest)
+
+      - name: Build and send the digest
+        run: python main.py
+        env:
+          # Secrets come from Settings > Secrets and variables > Actions.
+          # GitHub hides their values in the logs.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
